@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Liquity – Risk & Net BOLD Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: auto;
+      background: #020617;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      margin-top: 14px;
+      color: #cbd5f5;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border-radius: 10px;
+      border: none;
+      background: #020617;
+      color: #fff;
+      outline: 1px solid #1e293b;
+    }
+
+    .result {
+      background: #020617;
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 12px;
+      outline: 1px solid #1e293b;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .safe { color: #4ade80; }
+    .warn { color: #facc15; }
+    .danger { color: #f87171; }
+
+    .share {
+      background: #020617;
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #cbd5e1;
+      outline: 1px dashed #334155;
+    }
+
+    .footer {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Liquity Risk & Net BOLD Calculator</h1>
+    <div class="subtitle">
+      Estimate liquidation risk and net BOLD before opening a position.
+    </div>
+
+    <!-- INPUTS -->
+    <label>Collateral Amount</label>
+    <input id="collateral" type="number" value="18" />
+
+    <label>Collateral Price (USD)</label>
+    <input id="price" type="number" value="1000" />
+
+    <label>Borrow Amount (USD / BOLD)</label>
+    <input id="borrow" type="number" value="5000" />
+
+    <label>Borrow APR (%)</label>
+    <input id="apr" type="number" value="5" />
+
+    <label>Duration (days)</label>
+    <input id="days" type="number" value="180" />
+
+    <label>Estimated Gas Cost (USD)</label>
+    <input id="gas" type="number" value="8" />
+
+    <!-- OUTPUT -->
+    <div class="result">
+      <div class="row">
+        <span>LTV</span>
+        <span id="ltv">–</span>
+      </div>
+      <div class="row">
+        <span>Interest Cost</span>
+        <span id="interest">–</span>
+      </div>
+      <div class="row">
+        <span>Net BOLD After Costs</span>
+        <span id="netbold">–</span>
+      </div>
+      <div class="row">
+        <span>Position Health</span>
+        <span id="health">–</span>
+      </div>
+    </div>
+
+    <div class="share" id="shareText">
+      –
+    </div>
+
+    <div class="footer">
+      Unofficial community-built tool. Assumes 1 BOLD ≈ 1 USD.
+    </div>
+  </div>
+
+  <script>
+    const inputs = document.querySelectorAll("input");
+
+    function calculate() {
+      const collateral = +document.getElementById("collateral").value;
+      const price = +document.getElementById("price").value;
+      const borrow = +document.getElementById("borrow").value;
+      const apr = +document.getElementById("apr").value;
+      const days = +document.getElementById("days").value;
+      const gas = +document.getElementById("gas").value;
+
+      const collateralValue = collateral * price;
+      const ltv = (borrow / collateralValue) * 100;
+      const interest = borrow * (apr / 100) * (days / 365);
+      const netBold = borrow - interest - gas;
+
+      const ltvEl = document.getElementById("ltv");
+      const healthEl = document.getElementById("health");
+
+      ltvEl.textContent = ltv.toFixed(2) + "%";
+      ltvEl.className = ltv < 40 ? "safe" : ltv < 60 ? "warn" : "danger";
+
+      let health =
+        ltv < 40 ? "Safe" :
+        ltv < 60 ? "Warning" :
+        "High Risk";
+
+      healthEl.textContent = health;
+      healthEl.className = ltv < 40 ? "safe" : ltv < 60 ? "warn" : "danger";
+
+      document.getElementById("interest").textContent =
+        "$" + interest.toFixed(2);
+
+      document.getElementById("netbold").textContent =
+        "$" + netBold.toFixed(2);
+
+      document.getElementById("shareText").textContent =
+        `Borrowing $${borrow} against $${collateralValue} collateral results in ~$${netBold.toFixed(0)} net BOLD at ${ltv.toFixed(1)}% LTV.`;
+    }
+
+    inputs.forEach(i => i.addEventListener("input", calculate));
+    calculate();
+  </script>
+</body>
+</html>
